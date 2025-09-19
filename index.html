@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jornada do Cidadão: O Legado Fiscal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;1,400&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        /* Estilos personalizados para complementar o Tailwind */
+        body {
+            font-family: 'Roboto', sans-serif;
+        }
+        h1, h2, h3, h4 {
+            font-family: 'Merriweather', serif;
+        }
+        .document, .certificate-wrapper {
+             font-family: 'Merriweather', serif;
+        }
+        /* Oculta os botões de número em input[type=number] */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="bg-gray-200 flex items-center justify-center min-h-screen p-4">
+
+    <div id="game-container" class="bg-white rounded-lg shadow-2xl p-6 sm:p-8 w-full max-w-3xl border-t-8 border-amber-800">
+
+        <!-- Tela Inicial -->
+        <div id="start-screen" class="screen active text-center">
+            <h1 id="game-title" class="text-3xl sm:text-4xl font-bold text-amber-900 mb-4"></h1>
+            <p id="game-intro" class="text-gray-700 text-lg mb-6"></p>
+            <div class="mb-8">
+                <label for="student-name" class="block text-lg font-medium text-gray-700 mb-2">Digite seu nome para começar:</label>
+                <input type="text" id="student-name" placeholder="Seu nome completo" class="w-full max-w-md mx-auto p-3 text-lg border-2 border-gray-300 rounded-md focus:ring-2 focus:ring-amber-500 focus:border-transparent transition">
+                 <p id="name-feedback" class="text-red-600 h-6 mt-1"></p>
+            </div>
+            <button onclick="startGame()" class="w-full sm:w-auto inline-block bg-amber-700 text-white font-bold text-xl py-3 px-10 rounded-lg shadow-md hover:bg-amber-800 transition-transform transform hover:scale-105">Iniciar Jornada</button>
+        </div>
+
+        <!-- Tela de Desafio -->
+        <div id="stage-screen" class="screen hidden">
+            <h2 id="stage-title" class="text-2xl sm:text-3xl font-bold text-amber-900 text-center mb-4"></h2>
+            <p id="stage-story" class="text-gray-600 mb-6 text-center italic"></p>
+            <div id="document-container" class="document bg-amber-50 border-l-4 border-amber-300 p-4 my-6">
+                <strong><span id="document-title"></span></strong>
+                <div id="document-details" class="mt-2 text-gray-800"></div>
+            </div>
+            <p class="mt-6"><strong id="stage-question" class="text-lg text-gray-800"></strong></p>
+            <input type="text" id="user-answer" class="w-full p-3 mt-2 text-lg border-2 border-gray-300 rounded-md focus:ring-2 focus:ring-amber-500 focus:border-transparent transition">
+            <button id="check-button" onclick="checkAnswer()" class="w-full bg-amber-700 text-white font-semibold text-xl py-3 mt-4 rounded-lg shadow-md hover:bg-amber-800 transition-colors">Verificar Resposta</button>
+            <div id="stage-feedback" class="text-center font-bold text-lg min-h-[28px] mt-4"></div>
+        </div>
+
+        <!-- Tela de Vitória/Certificado -->
+        <div id="victory-screen" class="screen hidden text-center">
+            <h2 id="victory-title" class="text-3xl sm:text-4xl font-bold text-green-700"></h2>
+            <div id="victory-message" class="final-message mt-6 text-gray-700"></div>
+        </div>
+
+    </div>
+
+    <script>
+    // ===== ÁREA EDITÁVEL: MODIFIQUE O CONTEÚDO DO JOGO AQUI =====
+
+    const gameConfig = {
+        titulo: "Jornada do Cidadão: O Legado Fiscal",
+        introducao: "Você é um(a) consultor(a) fiscal e precisa ajudar seus clientes a regularizar suas pendências para obter a Certidão Negativa de Débitos. Resolva cada caso para provar seu conhecimento e emitir o documento!",
+
+        desafios: [
+            {
+                type: 'text',
+                titulo: "Fase 1: Organizando a Casa Fiscal",
+                historia: "Antes de atender os clientes, você precisa organizar sua mesa e separar os impostos por competência: Federal, Estadual e Municipal.",
+                tituloDocumento: "Impostos a Vencer",
+                detalhes: "<p><strong>Siglas na sua mesa:</strong> IPTU, ITR, ICMS, ITBI, IPVA, ISS</p>",
+                pergunta: "Quais destas siglas são impostos de competência MUNICIPAL? (Separe por vírgula)",
+                respostaCorreta: [
+                    "iptu, itbi, iss", "iptu, iss, itbi", "itbi, iptu, iss",
+                    "itbi, iss, iptu", "iss, iptu, itbi", "iss, itbi, iptu",
+                    "iptu,itbi,iss", "iptu,iss,itbi", "itbi,iptu,iss",
+                    "itbi,iss,iptu", "iss,iptu,itbi", "iss,itbi,iptu"
+                ],
+                placeholder: "Ex: SIGLA1, SIGLA2, SIGLA3",
+                hint: "Dica: Lembre-se dos impostos relacionados a imóveis e serviços prestados dentro da cidade."
+            },
+            // Bloco 1: Impostos Municipais (Propriedade)
+            {
+                type: 'calculation',
+                titulo: "Fase 2: O Sonho da Casa Própria (IPTU)",
+                historia: "Seu cliente comprou um apartamento no centro de Curitiba e precisa calcular o imposto anual sobre sua propriedade.",
+                tituloDocumento: "Notificação de IPTU 2025",
+                detalhes: "<ul><li><strong>Competência:</strong> Municipal</li><li><strong>Valor Venal do Imóvel:</strong> R$ 350.000</li><li><strong>Alíquota de IPTU:</strong> 1,1%</li></ul>",
+                pergunta: "Qual o valor do IPTU a ser pago?",
+                respostaCorreta: "3850",
+                placeholder: "Use apenas números",
+                explanation: "Fórmula: Valor Venal × (Alíquota / 100)"
+            },
+            {
+                type: 'text',
+                titulo: "Fase 3: Entendendo o 'Valor Venal'",
+                historia: "O cálculo do IPTU e do ITBI usa como base o 'valor venal' do imóvel, um termo técnico importante.",
+                tituloDocumento: "Glossário Fiscal",
+                detalhes: "<p>Valor Venal: é uma estimativa que o Poder Público realiza sobre o preço de determinados bens.</p>",
+                pergunta: "A palavra 'venal' se refere ao valor de quê?",
+                respostaCorreta: ["venda", "de venda", "para venda"],
+                placeholder: "Digite o tipo de valor que 'venal' representa",
+                hint: "Dica: O termo vem do latim 'venalis', que significa 'relativo à venda'."
+            },
+            {
+                type: 'calculation',
+                titulo: "Fase 4: A Transferência do Imóvel (ITBI)",
+                historia: "Uma cliente vendeu uma casa em Londrina e o novo proprietário precisa pagar o imposto sobre a transmissão do bem.",
+                tituloDocumento: "Guia de ITBI",
+                detalhes: "<ul><li><strong>Competência:</strong> Municipal</li><li><strong>Valor da Transação:</strong> R$ 500.000</li><li><strong>Alíquota de ITBI:</strong> 2,7%</li></ul>",
+                pergunta: "Qual o valor do ITBI que deve ser recolhido?",
+                respostaCorreta: "13500",
+                placeholder: "Use apenas números",
+                explanation: "Fórmula: Valor da Transação × (Alíquota / 100)"
+            },
+            {
+                type: 'text',
+                titulo: "Fase 5: Quem Paga o ITBI?",
+                historia: "A lei define claramente quem deve arcar com o custo do ITBI, salvo se o contrato estipular algo diferente.",
+                tituloDocumento: "Cláusula Contratual Padrão",
+                detalhes: "<ul><li><strong>Vendedor:</strong> Sr. Antunes</li><li><strong>Comprador:</strong> Sra. Beatriz</li></ul>",
+                pergunta: "Legalmente, quem é o contribuinte do ITBI: o vendedor ou o comprador?",
+                respostaCorreta: ["comprador", "sra beatriz", "beatriz", "a compradora", "o comprador"],
+                placeholder: "Digite 'vendedor' ou 'comprador'",
+                hint: "Dica: O imposto é sobre a 'transmissão' do bem para uma nova pessoa. Quem está recebendo o bem?"
+            },
+            // Bloco 2: Impostos Municipais (Serviços)
+            {
+                type: 'calculation',
+                titulo: "Fase 6: O Serviço Prestado (ISS)",
+                historia: "Uma empresa de consultoria de Maringá prestou um serviço e emitiu uma nota fiscal. Calcule o imposto municipal devido.",
+                tituloDocumento: "Nota Fiscal de Serviço Eletrônica",
+                detalhes: "<ul><li><strong>Competência:</strong> Municipal</li><li><strong>Valor do Serviço:</strong> R$ 20.000</li><li><strong>Alíquota de ISS:</strong> 3%</li></ul>",
+                pergunta: "Qual o valor do ISS a ser pago pela empresa?",
+                respostaCorreta: "600",
+                placeholder: "Use apenas números",
+                explanation: "Fórmula: Valor do Serviço × (Alíquota / 100)"
+            },
+            {
+                type: 'text',
+                titulo: "Fase 7: Para Onde Vai o ISS?",
+                historia: "O ISS é um imposto municipal, mas para qual município ele deve ser pago? A regra geral é o local do estabelecimento do prestador.",
+                tituloDocumento: "Endereços Fiscais",
+                detalhes: "<ul><li><strong>Prestador do Serviço:</strong> Empresa de TI em Curitiba</li><li><strong>Cliente:</strong> Loja em Ponta Grossa</li></ul>",
+                pergunta: "Para qual prefeitura o ISS deste serviço deve ser recolhido: Curitiba ou Ponta Grossa?",
+                respostaCorreta: ["curitiba"],
+                placeholder: "Digite o nome da cidade",
+                hint: "Dica: A regra geral diz que o imposto é devido no local onde a empresa que prestou o serviço está registrada."
+            },
+             // Bloco 3: Impostos Estaduais
+            {
+                type: 'text',
+                titulo: "Fase 8: Organizando os Impostos Estaduais",
+                historia: "Agora, você separa os impostos que são de responsabilidade dos Estados.",
+                tituloDocumento: "Impostos a Vencer",
+                detalhes: "<p><strong>Siglas na sua mesa:</strong> IPTU, ITR, ICMS, ITBI, IPVA, ISS</p>",
+                pergunta: "Quais destas siglas são impostos de competência ESTADUAL? (Separe por vírgula)",
+                respostaCorreta: [ "icms, ipva", "ipva, icms", "icms,ipva", "ipva,icms" ],
+                placeholder: "Ex: SIGLA1, SIGLA2",
+                hint: "Dica: Pense nos impostos sobre veículos e sobre a circulação de produtos e serviços."
+            },
+            {
+                type: 'calculation',
+                titulo: "Fase 9: Convertendo a Alíquota (IPVA)",
+                historia: "Para calcular impostos, é preciso converter a alíquota percentual em um número decimal.",
+                tituloDocumento: "Tabela de Alíquotas - IPVA",
+                detalhes: "<p>A alíquota de IPVA para carros de passeio no Paraná é de <strong>3,5%</strong>.</p>",
+                pergunta: "Como se representa 3,5% na forma de um número decimal?",
+                respostaCorreta: ["0,035", "0.035"],
+                placeholder: "Use vírgula ou ponto como separador",
+                explanation: "Fórmula: Para converter porcentagem para decimal, divida o valor por 100."
+            },
+            {
+                type: 'calculation',
+                titulo: "Fase 10: O Carro Novo na Garagem (IPVA)",
+                historia: "Agora que você sabe a alíquota, calcule o imposto sobre a propriedade do veículo, que é de competência estadual.",
+                tituloDocumento: "Guia de IPVA 2025",
+                detalhes: "<ul><li><strong>Competência:</strong> Estadual</li><li><strong>Valor do Veículo (FIPE):</strong> R$ 80.000</li><li><strong>Alíquota de IPVA no PR:</strong> 3,5%</li></ul>",
+                pergunta: "Qual o valor do IPVA a ser pago?",
+                respostaCorreta: "2800",
+                placeholder: "Use apenas números",
+                explanation: "Fórmula: Valor do Veículo × Alíquota Decimal"
+            },
+            {
+                type: 'calculation',
+                titulo: "Fase 11: O Desconto do Bom Pagador (IPVA)",
+                historia: "Seu cliente decide pagar o IPVA à vista para aproveitar o benefício oferecido pelo governo estadual.",
+                tituloDocumento: "Guia de IPVA 2025 com Desconto",
+                detalhes: "<ul><li><strong>Valor do IPVA:</strong> R$ 2.800</li><li><strong>Desconto para pagamento à vista:</strong> 3%</li></ul>",
+                pergunta: "Qual o valor do DESCONTO em reais?",
+                respostaCorreta: "84",
+                placeholder: "Use apenas números",
+                explanation: "Fórmula: Valor do IPVA × (Percentual de Desconto / 100)"
+            },
+             {
+                type: 'text',
+                titulo: "Fase 12: O Retorno do IPVA",
+                historia: "Um cliente lê um artigo de opinião em um portal de notícias e reflete sobre o verdadeiro papel do imposto que paga anualmente.",
+                tituloDocumento: "Artigo: Para Onde Vai o Seu Dinheiro?",
+                detalhes: "<p>\"Muitos reclamam do valor do IPVA, mas se esquecem do retorno. Quando vemos uma viatura policial na rua, um médico atendendo no posto de saúde ou uma estrada bem conservada, estamos vendo o resultado desse imposto. Não é apenas uma obrigação, é a nossa parte para construir uma sociedade melhor para todos.\"</p>",
+                pergunta: "Qual é a principal mensagem que o autor quer passar sobre o pagamento do IPVA?",
+                respostaCorreta: ["é um investimento na sociedade", "investimento social", "beneficia a todos", "é nossa parte na sociedade", "constrói uma sociedade melhor", "é um retorno para a sociedade", "o ipva e a nossa parte para construir uma sociedade melhor"],
+                placeholder: "Descreva a mensagem principal do texto",
+                hint: "Dica: O autor conecta o imposto a benefícios coletivos, como segurança e saúde, e o chama de 'nossa parte'."
+            },
+            {
+                type: 'calculation',
+                titulo: "Fase 13: A Mercadoria Vendida (ICMS)",
+                historia: "Uma loja de eletrônicos em Foz do Iguaçu vendeu um lote de produtos. Calcule o principal imposto estadual sobre a circulação da mercadoria.",
+                tituloDocumento: "Nota Fiscal Eletrônica (NF-e)",
+                detalhes: "<ul><li><strong>Competência:</strong> Estadual</li><li><strong>Valor da Mercadoria:</strong> R$ 150.000</li><li><strong>Alíquota de ICMS (interna):</strong> 19,5%</li></ul>",
+                pergunta: "Qual o valor de ICMS destacado na nota?",
+                respostaCorreta: "29250",
+                placeholder: "Use apenas números",
+                explanation: "Fórmula: Valor da Mercadoria × (Alíquota / 100)"
+            },
+            {
+                type: 'text',
+                titulo: "Fase 14: Fato vs. Opinião sobre o ICMS",
+                historia: "Analise o trecho de um debate sobre a complexidade do ICMS.",
+                tituloDocumento: "Transcrição de Debate",
+                detalhes: "<p>\"A legislação do ICMS é a mesma em todo o Brasil (1), o que o torna um imposto muito simples de calcular (2).\"</p>",
+                pergunta: "Qual parte da frase é uma opinião e não um fato: a (1) ou a (2)?",
+                respostaCorreta: ["2", "(2)"],
+                placeholder: "Digite o número da parte que é opinião",
+                hint: "Dica: Um fato pode ser verificado (a legislação do ICMS é diferente em cada estado). Uma opinião é um julgamento pessoal ('simples de calcular')."
+            },
+            {
+                type: 'text',
+                titulo: "Fase 15: Lendo as Entrelinhas do ICMS",
+                historia: "Um artigo de jornal discute o impacto do ICMS sobre os preços dos produtos.",
+                tituloDocumento: "Opinião do Especialista",
+                detalhes: "<p>\"O ICMS é um imposto que incide sobre a circulação de mercadorias (A). Infelizmente, seu cálculo complexo torna a vida do empresário um pesadelo (B).\"</p>",
+                pergunta: "Qual trecho representa uma opinião do autor, e não um fato: (A) ou (B)?",
+                respostaCorreta: ["b", "(b)"],
+                placeholder: "Digite A ou B",
+                hint: "Dica: Um fato é uma informação que pode ser comprovada. Uma opinião é um julgamento pessoal. A complexidade de algo pode ser vista de maneiras diferentes por pessoas diferentes."
+            },
+            // Bloco 4: Imposto Federal
+            {
+                type: 'calculation',
+                titulo: "Fase 16: A Fazenda Produtiva (ITR)",
+                historia: "Um produtor rural de Cascavel precisa declarar o imposto federal sobre sua propriedade.",
+                tituloDocumento: "Declaração de ITR",
+                detalhes: "<ul><li><strong>Competência:</strong> Federal</li><li><strong>Valor da Terra Nua (VTN):</strong> R$ 4.000.000</li><li><strong>Alíquota de ITR:</strong> 0,45%</li></ul>",
+                pergunta: "Qual o valor do ITR a ser pago?",
+                respostaCorreta: "18000",
+                placeholder: "Use apenas números",
+                explanation: "Fórmula: Valor da Terra Nua × (Alíquota / 100)"
+            },
+            {
+                type: 'text',
+                titulo: "Fase 17: O Território Define o Imposto",
+                historia: "A localização de um imóvel é o fator chave para determinar qual imposto sobre a propriedade será cobrado.",
+                tituloDocumento: "Zoneamento Municipal",
+                detalhes: "<ul><li><strong>Imóvel 1:</strong> Apartamento na cidade.</li><li><strong>Imóvel 2:</strong> Sítio fora do perímetro urbano.</li></ul>",
+                pergunta: "Qual a sigla do imposto que incide sobre o sítio na zona rural?",
+                respostaCorreta: ["itr"],
+                placeholder: "Digite a sigla do imposto (ex: IPTU)",
+                hint: "Dica: O IPTU é para imóveis na zona urbana. Qual é o imposto federal para a propriedade na zona rural?"
+            },
+            // Bloco 5: Aprofundamento e Casos Práticos
+            {
+                type: 'calculation',
+                titulo: "Fase 18: Pagando o IPTU com Atraso",
+                historia: "Seu cliente esqueceu de pagar a guia de R$ 3.850 do IPTU. O município cobra juros simples de 1% ao mês.",
+                tituloDocumento: "Cálculo de Juros",
+                detalhes: "<ul><li><strong>Valor Original:</strong> R$ 3.850</li><li><strong>Taxa de Juros:</strong> 1% ao mês (simples)</li><li><strong>Atraso:</strong> 2 meses</li></ul>",
+                pergunta: "Qual o valor total dos juros a serem pagos?",
+                respostaCorreta: "77",
+                placeholder: "Calcule apenas o valor dos juros",
+                explanation: "Fórmula: (Valor Original × Taxa de Juros) × Meses de Atraso"
+            },
+            {
+                type: 'text',
+                titulo: "Fase 19: Argumento e Defesa",
+                historia: "Um político defende uma tese sobre a arrecadação de impostos.",
+                tituloDocumento: "Trecho de Discurso",
+                detalhes: "<p><b>Tese:</b> \"Aumentar a fiscalização é mais eficiente que aumentar impostos.\"<br>Qual dos argumentos abaixo sustenta MELHOR essa tese?<br><b>A)</b> Com mais fiscais, todos pagarão corretamente e a arrecadação subirá.<br><b>B)</b> Se a alíquota do ICMS subir, as empresas venderão mais.</p>",
+                pergunta: "Qual a letra do argumento que sustenta a tese?",
+                respostaCorreta: ["a"],
+                placeholder: "Digite A ou B",
+                hint: "Dica: A tese é sobre a 'eficiência da fiscalização'. Qual argumento reforça a ideia de que fiscalizar traz melhores resultados?"
+            },
+            {
+                type: 'text', 
+                titulo: "Fase 20: O Calendário Fiscal",
+                historia: "O IPVA pode ser pago com desconto até janeiro, sem desconto em fevereiro, ou parcelado de janeiro a maio. Um cliente pagou em abril.",
+                tituloDocumento: "Linha do Tempo de Pagamento",
+                detalhes: "<p>Jan (Desconto) --- Fev (Normal) --- Mar (Parcela) --- <b>Abr (Parcela)</b> --- Mai (Parcela)</p>",
+                pergunta: "Ao pagar em Abril, o cliente obteve algum desconto? (Use 1 para SIM e 0 para NÃO)",
+                respostaCorreta: ["0", "nao"],
+                placeholder: "Digite 1 para SIM ou 0 para NÃO",
+                hint: "Dica: Observe a linha do tempo. O período de desconto é apenas em Janeiro. O pagamento em Abril está fora desse período."
+            },
+            {
+                type: 'text',
+                titulo: "Fase 21: Visões Opostas",
+                historia: "Dois economistas debatem sobre o ITR.",
+                tituloDocumento: "Pontos de Vista",
+                detalhes: "<p><b>Maria:</b> \"O ITR deve ser baixo para não onerar o produtor rural.\"<br><b>João:</b> \"O ITR deve ser alto para terras improdutivas, incentivando o uso do solo.\"</p>",
+                pergunta: "O ponto principal de discordância entre eles é o quê?",
+                respostaCorreta: ["valor", "aliquota", "o valor", "a aliquota"],
+                placeholder: "Qual o tema da discórdia?",
+                hint: "Dica: Maria fala em ser 'baixo' e João fala em ser 'alto'. Ambos estão se referindo ao... do imposto."
+            },
+            {
+                type: 'text',
+                titulo: "Fase 22: Análise da Arrecadação Municipal",
+                historia: "Analise o gráfico de arrecadação de um município para responder à pergunta.",
+                tituloDocumento: "Gráfico de Arrecadação (Valores em Milhões)",
+                detalhes: "<p>IPTU: [████████████] R$ 12 mi<br>ITBI: [█████] R$ 5 mi<br>ISS: [██████████] R$ 10 mi</p>",
+                pergunta: "Qual imposto gerou a MAIOR arrecadação para o município?",
+                respostaCorreta: ["iptu"],
+                placeholder: "Digite a sigla do imposto",
+                hint: "Dica: Compare os valores numéricos (12, 5 e 10) ao lado de cada barra no gráfico. Qual é o maior?"
+            },
+            {
+                type: 'text',
+                titulo: "Fase 23: O Poder das Aspas",
+                historia: "A pontuação pode alterar o sentido de uma frase em um texto jurídico.",
+                tituloDocumento: "Nota Explicativa",
+                detalhes: "<p>O contribuinte que pagar o valor 'correto' do imposto não será multado.</p>",
+                pergunta: "O uso das aspas na palavra 'correto' sugere dúvida ou certeza?",
+                respostaCorreta: ["duvida", "dúvida"],
+                placeholder: "Digite 'dúvida' ou 'certeza'",
+                hint: "Dica: As aspas podem ser usadas para indicar ironia ou que uma palavra talvez não seja tão exata quanto parece."
+            },
+            {
+                type: 'text',
+                titulo: "Fase 24: O que não foi dito (ITBI)",
+                historia: "Após a venda de um imóvel, o comprador envia uma mensagem ao vendedor.",
+                tituloDocumento: "Mensagem Recebida",
+                detalhes: "<p>\"Olá, Sr. Antunes. Consegui o financiamento e já paguei a guia do ITBI. O cartório já pode prosseguir. Foi um ótimo negócio para mim!\"</p>",
+                pergunta: "O que está implícito na mensagem sobre a situação do comprador?",
+                respostaCorreta: ["ele agora e o dono", "ele e o novo proprietario", "a casa e dele", "o imovel foi transferido", "ele e o dono", "ele e o proprietario"],
+                placeholder: "Descreva a informação implícita",
+                hint: "Dica: Pagar o ITBI é um dos últimos passos para a transferência de propriedade. Se ele pagou e o cartório pode prosseguir, o que isso significa sobre quem é o dono do imóvel agora?"
+            },
+            {
+                type: 'calculation',
+                titulo: "Fase 25: Proporção de Vendas e ICMS",
+                historia: "O valor do ICMS é diretamente proporcional ao valor das vendas.",
+                tituloDocumento: "Relatório de Vendas",
+                detalhes: "<ul><li>Uma venda de R$ 1.000 gera R$ 195 de ICMS.</li></ul>",
+                pergunta: "Seguindo a mesma proporção, quanto de ICMS uma venda de R$ 3.000 irá gerar?",
+                respostaCorreta: "585",
+                placeholder: "Use apenas números",
+                explanation: "Fórmula: (Valor da Venda Nova / Valor da Venda Base) × Valor do ICMS Base"
+            }
+        ],
+
+        vitoria: {
+            titulo: "Missão Cumprida!",
+            mensagem: `
+                <div class="certificate-wrapper bg-slate-50 p-6 border-4 border-double border-slate-800 text-center shadow-lg">
+                    <h3 class="text-xl font-serif text-slate-900">REPÚBLICA FEDERATIVA DO BRASIL</h3>
+                    <h4 class="text-2xl font-serif text-slate-800 mt-2 font-bold">CERTIDÃO DE QUITAÇÃO FISCAL</h4>
+                    <div class="text-left mt-8 space-y-4 text-slate-700">
+                        <p>Certificamos que o(a) aluno(a) <strong id="certificate-name" class="text-amber-900"></strong> concluiu a jornada fiscal com sucesso, demonstrando que <strong>NADA CONSTA</strong> em suas pendências de conhecimento para os fins desta simulação.</p>
+                        <p>O(A) titular demonstrou notável conhecimento sobre os seguintes tributos:</p>
+                        <div class="bg-white p-3 border rounded-md shadow-inner text-sm">
+                            <p><strong>• Municipais:</strong> Imposto sobre a Propriedade Predial e Territorial Urbana (IPTU), Imposto sobre a Transmissão de Bens Imóveis (ITBI), Imposto Sobre Serviços (ISS).</p>
+                            <p><strong>• Estaduais:</strong> Imposto sobre a Propriedade de Veículos Automotores (IPVA), Imposto sobre Circulação de Mercadorias e Serviços (ICMS).</p>
+                            <p><strong>• Federal:</strong> Imposto sobre a Propriedade Territorial Rural (ITR).</p>
+                        </div>
+                        <p>Esta certidão é emitida com base na resolução dos 25 casos apresentados na 'Jornada do Cidadão'.</p>
+                    </div>
+                    <div class="mt-10 text-sm text-slate-600">
+                        <p>Emitido em: <span id="certificate-date" class="font-semibold"></span></p>
+                        <p class="font-serif italic mt-4 text-base">Sistema de Conhecimento Fiscal</p>
+                    </div>
+                </div>
+            `
+        }
+    };
+
+    // ===== FIM DA ÁREA EDITÁVEL =====
+    
+    let currentStage = 0;
+    let studentName = "";
+    const screens = {
+        start: document.getElementById('start-screen'),
+        stage: document.getElementById('stage-screen'),
+        victory: document.getElementById('victory-screen')
+    };
+    const nameInput = document.getElementById('student-name');
+    const nameFeedbackEl = document.getElementById('name-feedback');
+    const userAnswerInput = document.getElementById('user-answer');
+    const feedbackEl = document.getElementById('stage-feedback');
+
+    function showScreen(screenName) {
+        Object.values(screens).forEach(screen => screen.classList.add('hidden'));
+        screens[screenName].classList.remove('hidden');
+    }
+
+    function loadGameInfo() {
+        document.getElementById('game-title').textContent = gameConfig.titulo;
+        document.getElementById('game-intro').textContent = gameConfig.introducao;
+        document.getElementById('victory-title').textContent = gameConfig.vitoria.titulo;
+        document.getElementById('victory-message').innerHTML = gameConfig.vitoria.mensagem;
+    }
+
+    function startGame() {
+        studentName = nameInput.value.trim();
+        if (studentName === "") {
+            nameFeedbackEl.textContent = "Por favor, digite seu nome.";
+            nameInput.focus();
+            return;
+        }
+        nameFeedbackEl.textContent = "";
+        currentStage = 0;
+        loadStage(currentStage);
+        showScreen('stage');
+    }
+
+    function loadStage(stageIndex) {
+        const stageData = gameConfig.desafios[stageIndex];
+        document.getElementById('stage-title').textContent = stageData.titulo;
+        document.getElementById('stage-story').textContent = stageData.historia;
+        
+        const docContainer = document.getElementById('document-container');
+        if(stageData.detalhes) {
+            docContainer.classList.remove('hidden');
+            document.getElementById('document-title').textContent = stageData.tituloDocumento;
+            document.getElementById('document-details').innerHTML = stageData.detalhes;
+        } else {
+            docContainer.classList.add('hidden');
+        }
+
+        document.getElementById('stage-question').textContent = stageData.pergunta;
+        userAnswerInput.value = '';
+        userAnswerInput.placeholder = stageData.placeholder || 'Digite sua resposta';
+        userAnswerInput.focus();
+        feedbackEl.innerHTML = '';
+        feedbackEl.classList.remove('text-green-600', 'text-red-600');
+    }
+
+    function checkAnswer() {
+        const stageData = gameConfig.desafios[currentStage];
+        const correctAnswer = stageData.respostaCorreta;
+        let isCorrect = false;
+
+        const userAnswer = userAnswerInput.value.trim().toLowerCase()
+                                        .normalize("NFD").replace(/[\u0300-\u036f]/g, ""); // Normaliza e remove acentos
+        
+        let processedUserAnswer;
+        if (stageData.type === 'calculation') {
+            processedUserAnswer = userAnswer.replace(/[^0-9.,]/g, '').replace(',', '.');
+        } else {
+            processedUserAnswer = userAnswer;
+        }
+
+        if (Array.isArray(correctAnswer)) {
+            isCorrect = correctAnswer.includes(processedUserAnswer);
+        } else {
+            isCorrect = (processedUserAnswer === correctAnswer);
+        }
+
+        if (isCorrect) {
+            feedbackEl.textContent = "Correto! Analisando próximo caso...";
+            feedbackEl.classList.add('text-green-600');
+            feedbackEl.classList.remove('text-red-600');
+
+            setTimeout(() => {
+                currentStage++;
+                if (currentStage < gameConfig.desafios.length) {
+                    loadStage(currentStage);
+                } else {
+                    showScreen('victory');
+                    document.getElementById('certificate-name').textContent = studentName;
+                    document.getElementById('certificate-date').textContent = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+                }
+            }, 2000);
+        } else {
+            let feedbackMessage = "";
+            if (stageData.type === 'calculation' && stageData.explanation) {
+                feedbackMessage = `<span class='font-bold'>Incorreto.</span><br><span class='font-normal'>${stageData.explanation}</span>`;
+            } else if (stageData.type === 'text' && stageData.hint) {
+                feedbackMessage = `<span class='font-bold'>Incorreto.</span><br><span class='font-normal'>${stageData.hint}</span>`;
+            } else {
+                feedbackMessage = "Incorreto. Revise o caso e tente novamente!";
+            }
+            feedbackEl.innerHTML = feedbackMessage;
+            feedbackEl.classList.add('text-red-600');
+            feedbackEl.classList.remove('text-green-600');
+            userAnswerInput.focus();
+        }
+    }
+    
+    userAnswerInput.addEventListener('keyup', function(event) {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            document.getElementById('check-button').click();
+        }
+    });
+     nameInput.addEventListener('keyup', function(event) {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            startGame();
+        }
+    });
+
+    window.onload = loadGameInfo;
+    </script>
+
+</body>
+</html>
+
